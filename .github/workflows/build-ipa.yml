@@ -1,0 +1,32 @@
+name: Build unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -q fps-ios.zip
+      - name: Build (no code signing)
+        working-directory: fps-ios
+        run: |
+          xcodebuild -project PortFPS.xcodeproj -scheme PortFPS -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package unsigned IPA
+        working-directory: fps-ios
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/PortFPS.app"
+          test -d "$APP_PATH"
+          rm -rf Payload PortFPS-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry PortFPS-unsigned.ipa Payload
+          ls -lh PortFPS-unsigned.ipa
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PortFPS-unsigned-ipa
+          path: fps-ios/PortFPS-unsigned.ipa
+          if-no-files-found: error
